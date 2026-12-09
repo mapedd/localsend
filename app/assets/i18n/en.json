@@ -251,6 +251,7 @@
     },
     "subTitleMessage": "sent you a message:",
     "subTitleLink": "sent you a link:",
+    "authorizeSender": "Always accept from this sender",
     "canceled": "The sender has canceled the request."
   },
   "receiveOptionsPage": {

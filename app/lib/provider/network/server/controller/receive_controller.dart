@@ -3,6 +3,7 @@ import 'dart:convert';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:localsend_app/model/persistence/favorite_device.dart';
 import 'package:localsend_app/model/state/server/receive_session_state.dart';
 import 'package:localsend_app/model/state/server/receiving_file.dart';
 import 'package:localsend_app/pages/home_page.dart';
@@ -219,6 +220,45 @@ class ReceiveController {
             ),
           );
 
+          await ref.notifier(serverProvider).acceptFileRequest(selectedFiles);
+        },
+        onAuthorize: () async {
+          final sender = ref.read(serverProvider)?.session?.sender;
+          if (sender == null || sender.fingerprint.isEmpty || sender.ip == null) {
+            return;
+          }
+
+          await ref
+              .redux(favoritesProvider)
+              .dispatchAsync(
+                AddFavoriteAction(
+                  FavoriteDevice.fromValues(
+                    fingerprint: sender.fingerprint,
+                    ip: sender.ip!,
+                    port: sender.port,
+                    alias: sender.alias,
+                  ),
+                ),
+              );
+
+          // Authorizing a sender also accepts the request currently waiting on screen.
+          final selectedFiles = ref.read(selectedReceivingFilesProvider);
+          final sessionId = ref.read(serverProvider)?.session?.sessionId;
+          if (sessionId == null) {
+            return;
+          }
+
+          unawaited(
+            // ignore: use_build_context_synchronously
+            Routerino.context.pushAndRemoveUntilImmediately(
+              removeUntil: ReceivePage,
+              builder: () => ProgressPage(
+                showAppBar: false,
+                closeSessionOnClose: true,
+                sessionId: sessionId,
+              ),
+            ),
+          );
           await ref.notifier(serverProvider).acceptFileRequest(selectedFiles);
         },
         onDecline: () {
