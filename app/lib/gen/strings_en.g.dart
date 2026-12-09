@@ -1315,6 +1315,9 @@ class Translations$receiveHistoryPage$entryActions$en {
   /// en: 'Show in folder'
   String get showInFolder => 'Show in folder';
 
+  /// en: 'Copy path'
+  String get copyPath => 'Copy path';
+
   /// en: 'Information'
   String get info => 'Information';
 

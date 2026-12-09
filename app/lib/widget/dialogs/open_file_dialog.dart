@@ -7,6 +7,9 @@ import 'package:localsend_app/gen/strings.g.dart';
 import 'package:localsend_app/util/native/channel/android_channel.dart' as android_channel;
 import 'package:localsend_app/util/native/open_file.dart';
 import 'package:localsend_app/util/native/open_folder.dart';
+import 'package:localsend_app/widget/copy_path_button.dart';
+import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/widget/received_file_drag.dart';
 import 'package:localsend_isolates/model/file_type.dart';
 import 'package:path/path.dart' as path;
 import 'package:routerino/routerino.dart';
@@ -46,6 +49,7 @@ class OpenFileDialog extends StatefulWidget {
 class _OpenFileDialogState extends State<OpenFileDialog> {
   late Timer _timer;
   int _countdown = 5; // Starting countdown value
+  bool _dragStarted = false;
 
   @override
   void dispose() {
@@ -75,7 +79,35 @@ class _OpenFileDialogState extends State<OpenFileDialog> {
   Widget build(BuildContext context) {
     return AlertDialog(
       title: Text(t.dialogs.openFile.title),
-      content: Text(t.dialogs.openFile.content),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(t.dialogs.openFile.content),
+          if (!widget.openGallery &&
+              (defaultTargetPlatform == TargetPlatform.macOS ||
+                  defaultTargetPlatform == TargetPlatform.iOS ||
+                  defaultTargetPlatform == TargetPlatform.linux ||
+                  defaultTargetPlatform == TargetPlatform.windows)) ...[
+            const SizedBox(height: 16),
+            ReceivedFileDrag(
+              filePath: widget.filePath,
+              onDragStarted: () {
+                _timer.cancel();
+                setState(() => _dragStarted = true);
+              },
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  FilePathThumbnail(path: widget.filePath, fileType: widget.fileType),
+                  const SizedBox(width: 10),
+                  Flexible(child: Text(path.basename(widget.filePath))),
+                ],
+              ),
+            ),
+          ],
+        ],
+      ),
       actions: [
         TextButton(
           onPressed: () async {
@@ -95,12 +127,13 @@ class _OpenFileDialogState extends State<OpenFileDialog> {
             ),
             child: Text(t.receiveHistoryPage.entryActions.showInFolder),
           ),
+        if (!widget.openGallery) CopyPathButton(filePath: widget.filePath),
         TextButton(
           onPressed: () {
             _timer.cancel();
             context.pop();
           },
-          child: Text('${t.general.close} ($_countdown)'),
+          child: Text(_dragStarted ? t.general.close : '${t.general.close} ($_countdown)'),
         ),
       ],
     );

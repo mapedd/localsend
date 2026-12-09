@@ -1,5 +1,6 @@
 import UIKit
 import Flutter
+import MobileCoreServices
 
 @main
 @objc class AppDelegate: FlutterAppDelegate, FlutterImplicitEngineDelegate {
@@ -18,6 +19,11 @@ import Flutter
     channel.setMethodCallHandler { (call: FlutterMethodCall, result: @escaping FlutterResult) in
         if call.method == "isReduceMotionEnabled" {
           result(UIAccessibility.isReduceMotionEnabled)
+        } else if call.method == "fileTypeIdentifier", let fileExtension = call.arguments as? String {
+          let identifier = UTTypeCreatePreferredIdentifierForTag(
+            kUTTagClassFilenameExtension, fileExtension as CFString, kUTTypeData
+          )?.takeRetainedValue()
+          result(identifier as String? ?? "public.data")
         } else {
           result(FlutterMethodNotImplemented)
         }

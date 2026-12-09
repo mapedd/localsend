@@ -8,9 +8,11 @@ list(APPEND FLUTTER_PLUGIN_LIST
   dynamic_color
   file_selector_windows
   gal
+  irondash_engine_context
   pasteboard
   permission_handler_windows
   screen_retriever_windows
+  super_native_extensions
   system_date_time_format
   tray_manager
   uri_content
