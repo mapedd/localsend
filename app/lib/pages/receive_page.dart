@@ -26,6 +26,8 @@ import 'package:refena_flutter/refena_flutter.dart';
 import 'package:routerino/routerino.dart';
 import 'package:url_launcher/url_launcher.dart';
 
+Future<void> _defaultAuthorizeSender() async {}
+
 class ReceivePageVm {
   final SessionStatus? status;
   final Device sender;
@@ -36,6 +38,7 @@ class ReceivePageVm {
   final String? message;
   final bool isLink;
   final void Function() onAccept;
+  final Future<void> Function() onAuthorize;
   final void Function() onDecline;
   final void Function() onClose;
 
@@ -46,6 +49,7 @@ class ReceivePageVm {
     required this.files,
     required this.message,
     required this.onAccept,
+    this.onAuthorize = _defaultAuthorizeSender,
     required this.onDecline,
     required this.onClose,
   }) : isLink = message != null && !message.trim().contains(RegExp(r'\s')) && (Uri.tryParse(message.trim())?.isAbsolute ?? false);
@@ -267,7 +271,7 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
                                   ],
                                 ),
                               ),
-                              _Actions(vm),
+                              _Actions(vm, senderFavoriteEntry == null && vm.sender.fingerprint.isNotEmpty && vm.sender.ip != null),
                             ],
                           ),
                         );
@@ -313,8 +317,9 @@ class _ReceivePageState extends State<ReceivePage> with Refena {
 
 class _Actions extends StatelessWidget {
   final ReceivePageVm vm;
+  final bool canAuthorize;
 
-  const _Actions(this.vm);
+  const _Actions(this.vm, this.canAuthorize);
 
   @override
   Widget build(BuildContext context) {
@@ -396,6 +401,14 @@ class _Actions extends StatelessWidget {
             ),
           ],
         ),
+        if (canAuthorize) ...[
+          const SizedBox(height: 10),
+          TextButton.icon(
+            onPressed: () async => await vm.onAuthorize(),
+            icon: const Icon(Icons.verified_user),
+            label: Text(t.receivePage.authorizeSender),
+          ),
+        ],
       ],
     );
   }

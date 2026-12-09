@@ -451,6 +451,9 @@ class Translations$receivePage$en {
   /// en: 'sent you a link:'
   String get subTitleLink => 'sent you a link:';
 
+  /// en: 'Always accept from this sender'
+  String get authorizeSender => 'Always accept from this sender';
+
   /// en: 'The sender has canceled the request.'
   String get canceled => 'The sender has canceled the request.';
 }
