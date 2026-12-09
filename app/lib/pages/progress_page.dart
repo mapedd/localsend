@@ -17,10 +17,12 @@ import 'package:localsend_app/util/native/platform_check.dart';
 import 'package:localsend_app/util/native/taskbar_helper.dart';
 import 'package:localsend_app/util/notification_strings.dart';
 import 'package:localsend_app/util/ui/nav_bar_padding.dart';
+import 'package:localsend_app/widget/copy_path_button.dart';
 import 'package:localsend_app/widget/custom_progress_bar.dart';
 import 'package:localsend_app/widget/dialogs/cancel_session_dialog.dart';
 import 'package:localsend_app/widget/dialogs/error_dialog.dart';
 import 'package:localsend_app/widget/file_thumbnail.dart';
+import 'package:localsend_app/widget/received_file_drag.dart';
 import 'package:localsend_isolates/model/dto/file_dto.dart';
 import 'package:localsend_isolates/model/file_status.dart';
 import 'package:localsend_isolates/model/session_status.dart';
@@ -134,6 +136,11 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
         _totalBytes = _files.where((f) => _selectedFiles.contains(f.id)).fold(0, (prev, curr) => prev + curr.size);
       });
     });
+  }
+
+  void _stopAutoFinish() {
+    _finishTimer?.cancel();
+    setState(() => _finishTimer = null);
   }
 
   void _exit({required bool closeSession}) async {
@@ -363,93 +370,98 @@ class _ProgressPageState extends State<ProgressPage> with Refena {
                   asset = null;
                 }
 
-                return Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 5),
-                  child: InkWell(
-                    splashColor: Colors.transparent,
-                    splashFactory: NoSplash.splashFactory,
-                    highlightColor: Colors.transparent,
-                    hoverColor: Colors.transparent,
-                    onTap: filePath != null && receiveSession != null ? () async => openFile(context, file.fileType, filePath!) : null,
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.center,
-                      children: [
-                        SmartFileThumbnail(
-                          bytes: thumbnail,
-                          asset: asset,
-                          path: filePath,
-                          fileType: file.fileType,
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Row(
-                                children: [
-                                  Flexible(
-                                    child: Text(
-                                      fileName,
-                                      style: const TextStyle(fontSize: 16, height: 1),
-                                      maxLines: 1,
-                                      overflow: TextOverflow.fade,
-                                      softWrap: false,
-                                    ),
-                                  ),
-                                  Text(' (${file.size.asReadableFileSize})', style: const TextStyle(fontSize: 16, height: 1)),
-                                ],
-                              ),
-                              const SizedBox(height: 5),
-                              if (fileStatus == FileStatus.sending)
-                                Padding(
-                                  padding: const EdgeInsets.only(top: 5),
-                                  child: CustomProgressBar(
-                                    progress: transferNotifier.getProgress(sessionId: widget.sessionId, fileId: file.id),
-                                  ),
-                                )
-                              else
+                return ReceivedFileDrag(
+                  filePath: receiveSession != null ? filePath : null,
+                  onDragStarted: _stopAutoFinish,
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: InkWell(
+                      splashColor: Colors.transparent,
+                      splashFactory: NoSplash.splashFactory,
+                      highlightColor: Colors.transparent,
+                      hoverColor: Colors.transparent,
+                      onTap: filePath != null && receiveSession != null ? () async => openFile(context, file.fileType, filePath!) : null,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          SmartFileThumbnail(
+                            bytes: thumbnail,
+                            asset: asset,
+                            path: filePath,
+                            fileType: file.fileType,
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
                                 Row(
                                   children: [
                                     Flexible(
                                       child: Text(
-                                        savedToGallery ? t.progressPage.savedToGallery : fileStatus.label,
-                                        style: TextStyle(color: fileStatus.getColor(context), height: 1),
+                                        fileName,
+                                        style: const TextStyle(fontSize: 16, height: 1),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.fade,
+                                        softWrap: false,
                                       ),
                                     ),
-                                    if (errorMessage != null) ...[
-                                      const SizedBox(width: 5),
-                                      InkWell(
-                                        onTap: () async {
-                                          await showDialog(
-                                            context: context,
-                                            builder: (_) => ErrorDialog(error: errorMessage!),
-                                          );
-                                        },
-                                        child: Padding(
-                                          padding: const EdgeInsets.symmetric(horizontal: 5),
-                                          child: Icon(Icons.info, color: Theme.of(context).colorScheme.warning, size: 20),
-                                        ),
-                                      ),
-                                    ],
+                                    Text(' (${file.size.asReadableFileSize})', style: const TextStyle(fontSize: 16, height: 1)),
                                   ],
                                 ),
-                            ],
+                                const SizedBox(height: 5),
+                                if (fileStatus == FileStatus.sending)
+                                  Padding(
+                                    padding: const EdgeInsets.only(top: 5),
+                                    child: CustomProgressBar(
+                                      progress: transferNotifier.getProgress(sessionId: widget.sessionId, fileId: file.id),
+                                    ),
+                                  )
+                                else
+                                  Row(
+                                    children: [
+                                      Flexible(
+                                        child: Text(
+                                          savedToGallery ? t.progressPage.savedToGallery : fileStatus.label,
+                                          style: TextStyle(color: fileStatus.getColor(context), height: 1),
+                                        ),
+                                      ),
+                                      if (errorMessage != null) ...[
+                                        const SizedBox(width: 5),
+                                        InkWell(
+                                          onTap: () async {
+                                            await showDialog(
+                                              context: context,
+                                              builder: (_) => ErrorDialog(error: errorMessage!),
+                                            );
+                                          },
+                                          child: Padding(
+                                            padding: const EdgeInsets.symmetric(horizontal: 5),
+                                            child: Icon(Icons.info, color: Theme.of(context).colorScheme.warning, size: 20),
+                                          ),
+                                        ),
+                                      ],
+                                    ],
+                                  ),
+                              ],
+                            ),
                           ),
-                        ),
-                        if (sendSession != null && fileStatus == FileStatus.failed)
-                          IconButton(
-                            icon: const Icon(Icons.refresh),
-                            onPressed: () async {
-                              await ref
-                                  .notifier(sendProvider)
-                                  .sendFile(
-                                    sessionId: widget.sessionId,
-                                    file: sendSession.files[file.id]!,
-                                    isRetry: true,
-                                  );
-                            },
-                          ),
-                      ],
+                          if (sendSession != null && fileStatus == FileStatus.failed)
+                            IconButton(
+                              icon: const Icon(Icons.refresh),
+                              onPressed: () async {
+                                await ref
+                                    .notifier(sendProvider)
+                                    .sendFile(
+                                      sessionId: widget.sessionId,
+                                      file: sendSession.files[file.id]!,
+                                      isRetry: true,
+                                    );
+                              },
+                            ),
+                          if (receiveSession != null && filePath != null) CopyPathButton(filePath: filePath),
+                        ],
+                      ),
                     ),
                   ),
                 );

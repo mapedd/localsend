@@ -197,6 +197,7 @@
     "entryActions": {
       "open": "Open file",
       "showInFolder": "Show in folder",
+      "copyPath": "Copy path",
       "info": "Information",
       "deleteFromHistory": "Delete from history"
     }

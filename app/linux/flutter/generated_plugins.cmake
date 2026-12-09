@@ -7,9 +7,11 @@ list(APPEND FLUTTER_PLUGIN_LIST
   dynamic_color
   file_selector_linux
   gtk
+  irondash_engine_context
   open_file_linux
   pasteboard
   screen_retriever_linux
+  super_native_extensions
   system_date_time_format
   tray_manager
   uri_content
